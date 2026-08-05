@@ -1,0 +1,23 @@
+{
+  "title": "Retail Data Platform Operations",
+  "tags": ["data-platform", "dagster", "dbt"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Successful ingestion runs (24h)",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "warehouse"},
+      "targets": [{"format": "table", "rawSql": "select count(*) as value from metadata.ingestion_runs where status='SUCCEEDED' and started_at >= now() - interval '24 hours'", "refId": "A"}],
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0}
+    },
+    {
+      "type": "stat",
+      "title": "Failed ingestion runs (24h)",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "warehouse"},
+      "targets": [{"format": "table", "rawSql": "select count(*) as value from metadata.ingestion_runs where status='FAILED' and started_at >= now() - interval '24 hours'", "refId": "A"}],
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 0}
+    }
+  ]
+}

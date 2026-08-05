@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: raw_crm
+    schema: raw
+    loaded_at_field: _ingested_at
+    freshness:
+      warn_after: {count: 26, period: hour}
+      error_after: {count: 48, period: hour}
+    tables:
+      - name: crm_customers
+      - name: crm_products
+      - name: crm_sales

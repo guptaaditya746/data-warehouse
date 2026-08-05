@@ -1,0 +1,4 @@
+customer_id,customer_number,first_name,last_name,marital_status,gender,created_date
+1,C001,Ada,Lovelace,S,F,2024-01-01
+2,C002,Grace,Hopper,M,F,2024-01-02
+3,C003,Alan,Turing,S,M,2024-01-03

@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: Current customer dimension enriched from CRM and ERP.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - {name: customer_key, data_type: bigint, data_tests: [not_null, unique]}
+      - {name: customer_id, data_type: integer, data_tests: [not_null, unique]}
+      - {name: customer_number, data_type: text, data_tests: [not_null]}
+      - {name: first_name, data_type: text}
+      - {name: last_name, data_type: text}
+      - {name: country, data_type: text, data_tests: [not_null]}
+      - {name: marital_status, data_type: text}
+      - {name: gender, data_type: text, data_tests: [{accepted_values: {arguments: {values: ['Male','Female','Unknown']}}}]}
+      - {name: birth_date, data_type: date}
+      - {name: created_date, data_type: date}
+      - {name: _loaded_at, data_type: timestamp with time zone}
+
+  - name: dim_products
+    description: Current product dimension enriched with ERP category data.
+    columns:
+      - {name: product_key, data_type: bigint, data_tests: [not_null, unique]}
+      - {name: product_id, data_type: integer, data_tests: [not_null, unique]}
+      - {name: product_number, data_type: text, data_tests: [not_null]}
+      - {name: product_name, data_type: text}
+      - {name: category_id, data_type: text}
+      - {name: category, data_type: text}
+      - {name: subcategory, data_type: text}
+      - {name: maintenance, data_type: text}
+      - {name: product_cost, data_type: numeric(18,2)}
+      - {name: product_line, data_type: text}
+      - {name: start_date, data_type: date}
+      - {name: end_date, data_type: date}
+      - {name: _loaded_at, data_type: timestamp with time zone}
+
+  - name: fct_sales
+    description: Incremental sales fact at one order-product-customer line grain.
+    columns:
+      - {name: sales_line_id, data_type: text, data_tests: [not_null, unique]}
+      - {name: order_number, data_type: text, data_tests: [not_null]}
+      - name: product_key
+        data_type: bigint
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_products'), field: product_key}, config: {where: 'product_key <> 0'}}
+      - name: customer_key
+        data_type: bigint
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_customers'), field: customer_key}, config: {where: 'customer_key <> 0'}}
+      - {name: order_date_key, data_type: integer}
+      - {name: order_date, data_type: date, data_tests: [not_null]}
+      - {name: shipping_date, data_type: date}
+      - {name: due_date, data_type: date}
+      - {name: sales_amount, data_type: numeric(18,2), data_tests: [not_null]}
+      - {name: quantity, data_type: integer, data_tests: [not_null]}
+      - {name: unit_price, data_type: numeric(18,2), data_tests: [not_null]}
+      - {name: shipping_lead_days, data_type: integer}
+      - {name: _loaded_at, data_type: timestamp with time zone}

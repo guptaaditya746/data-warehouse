@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage.xml
+htmlcov/
+logs/
+backups/
+dbt/retail_warehouse/target/
+dbt/retail_warehouse/logs/
+dbt/retail_warehouse/dbt_packages/
+.DS_Store

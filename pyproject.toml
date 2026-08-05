@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retail-data-platform"
+version = "0.1.0"
+description = "Single-host production-style Dagster, dbt, PostgreSQL and MinIO data platform"
+requires-python = ">=3.11"
+dependencies = [
+  "dagster>=1.10,<2",
+  "dagster-webserver>=1.10,<2",
+  "dagster-postgres>=0.26,<1",
+  "dagster-dbt>=0.26,<1",
+  "dbt-core>=1.9,<2",
+  "dbt-postgres>=1.9,<2",
+  "psycopg[binary,pool]>=3.2,<4",
+  "minio>=7.2,<8",
+  "pydantic>=2.10,<3",
+  "pydantic-settings>=2.7,<3",
+  "prometheus-client>=0.21,<1",
+  "structlog>=24.4,<26",
+  "tenacity>=9,<10",
+  "requests>=2.32,<3",
+  "pytest>=8.3,<9",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest-cov>=6,<7",
+  "ruff>=0.9,<1",
+  "mypy>=1.14,<2",
+  "sqlfluff>=3.3,<4",
+  "sqlfluff-templater-dbt>=3.3,<4",
+  "types-requests>=2.32",
+]
+
+[tool.setuptools.packages.find]
+include = ["retail_platform*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+
+[tool.coverage.run]
+source = ["retail_platform"]

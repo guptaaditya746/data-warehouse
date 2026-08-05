@@ -1,0 +1,77 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: warehouse_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d warehouse_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      minio:
+        image: minio/minio:latest
+        env:
+          MINIO_ROOT_USER: minioadmin
+          MINIO_ROOT_PASSWORD: minioadmin123
+        ports: ["9000:9000"]
+        options: >-
+          --health-cmd "curl -f http://localhost:9000/minio/health/live"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      WAREHOUSE_HOST: localhost
+      WAREHOUSE_PORT: 5432
+      WAREHOUSE_DATABASE: warehouse_ci
+      WAREHOUSE_USER: postgres
+      WAREHOUSE_PASSWORD: postgres
+      WAREHOUSE_SSLMODE: disable
+      MINIO_ENDPOINT: localhost:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+      MINIO_SECURE: "false"
+      MINIO_LANDING_BUCKET: data-landing
+      MINIO_ARCHIVE_BUCKET: data-archive
+      MINIO_QUARANTINE_BUCKET: data-quarantine
+      MINIO_ARTIFACT_BUCKET: data-artifacts
+      DBT_TARGET: ci
+      DAGSTER_HOME: ${{ github.workspace }}/.dagster
+      DAGSTER_POSTGRES_HOST: localhost
+      DAGSTER_POSTGRES_PORT: 5432
+      DAGSTER_POSTGRES_DB: warehouse_ci
+      DAGSTER_POSTGRES_USER: postgres
+      DAGSTER_POSTGRES_PASSWORD: postgres
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e '.[dev]'
+      - run: mkdir -p "$DAGSTER_HOME" && cp dagster_home/dagster.yaml dagster_home/workspace.yaml "$DAGSTER_HOME"/
+      - run: psql -v ON_ERROR_STOP=1 -f sql/bootstrap/001_platform.sql
+        env:
+          PGPASSWORD: postgres
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest --cov=retail_platform --cov-report=xml --cov-fail-under=60
+      - run: dbt deps --project-dir dbt/retail_warehouse --profiles-dir dbt/retail_warehouse
+      - run: dbt parse --project-dir dbt/retail_warehouse --profiles-dir dbt/retail_warehouse
+      - run: dbt build --project-dir dbt/retail_warehouse --profiles-dir dbt/retail_warehouse --target ci
+      - run: dagster definitions validate -m retail_platform.definitions
+      - run: docker compose config --quiet
+      - run: docker build -t retail-data-platform:${{ github.sha }} .
