@@ -1,4 +1,25 @@
-# Retail Data Engineering Platform
+# Retail data platform with Dagster and dbt
+
+How can a downstream report distinguish a late delivery from a rejected row or a replay? Follow a file through the ingestion ledger before checking the final mart.
+
+```text
+MinIO landing → Dagster sensor → contract validation → PostgreSQL raw rows
+                                       ↓                    ↓
+                                  rejected rows       staging → intermediate → marts
+```
+
+## Trace a retry without starting services
+
+With project dependencies and pytest installed, run `python -m pytest -q tests/unit/test_ingestion.py` from the root. The malformed quantity example should give zero accepted rows and one rejection. Inspect retail_platform/utils/ingestion.py alongside the test.
+
+1. The sensor keys a run by object name. Replacing the content at a previously used name can leave a new version undiscovered. Give corrections a fresh path.
+2. The database enforces uniqueness by file checksum. Identical bytes under a different name take the duplicate path. Verify the archive copy before considering landing cleanup complete. A global digest can also conflate identical bytes from different business contexts.
+3. Check ingestion status and reconcile input rows against accepted and rejected rows. A successful dbt run only sees what reached raw storage. Inspect the contracts in dbt/retail_warehouse/models and trace a suspicious mart row backwards through intermediate and staging models.
+4. Database writes and object moves cannot commit atomically. Reconcile checksums with archived objects after an interruption. Rehearse on isolated copies before replaying.
+
+## Deployment context
+
+The instructions below assume an existing host. Review port bindings and supply fresh local credentials before using them. Unit tests require no deployment.
 
 A single-host, production-style data engineering project built around the services already running in the lab:
 
